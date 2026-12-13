@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>RiverLab GTO</title>
+<meta name="claude:search" content="App de estudo de pré-flop para Spin &amp; Gold 3-max e heads-up, pensado para celular. Mostra matrizes de 169 mãos por posição e stack (3 a 20 BB) com frequências coloridas, um modo de treino tipo quiz e uma tabela push/fold. Lembra um trainer de ranges no estilo de ferramentas de solver, em tema escuro de mesa de pôquer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1a16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RiverLab GTO">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1a16;--bg2:#10231d;--card:#163029;--line:#24443a;--ink:#eef4f0;--mut:#a3bab0;--acc:#ff5a47;--ok:#4cc477;--mid:#f1c24b;
+--Shove:#d93a3a;--Reshove:#a61f31;--Raise:#f0873a;--Three:#e5603a;--Iso:#f3a445;--Call:#3aa457;--Limp:#d9b93b;--Check:#2f9d8c;--Fold:#3a5068}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header svg{width:34px;height:34px;flex:none}
+header h1{font-size:26px}
+header small{display:block;color:var(--mut);font-size:13px;font-family:Barlow,sans-serif;font-weight:500;letter-spacing:0}
+main{max-width:1100px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0a1512;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600;min-height:56px}
+nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+nav a[aria-current=page]{color:var(--ink)}
+nav a[aria-current=page] svg{stroke:var(--acc)}
+section[hidden]{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 12px;min-height:40px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#0c1a16}
+.seg button:disabled{opacity:.35;cursor:default}
+label.f{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:12px 0 4px}
+select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+.tag{display:inline-block;font-weight:700;font-size:13px;border-radius:6px;padding:1px 7px;border:1px solid}
+.tag.MA{color:#7fe0a0;border-color:#3d7a55}.tag.MB{color:#f6d57a;border-color:#7d6b30}.tag.D{color:#ff9d8f;border-color:#8a4038}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+.layout{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;width:100%;max-width:620px;margin-top:12px;user-select:none;-webkit-user-select:none}
+.grid button{aspect-ratio:1;border:0;border-radius:3px;padding:0;font-size:clamp(9px,2.5vw,14px);font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);background:var(--Fold);display:flex;align-items:center;justify-content:center;overflow:hidden;line-height:1}
+.grid button.sel{outline:3px solid #fff;outline-offset:-1px;z-index:1}
+.grid button.dim{filter:saturate(.25) brightness(.55)}
+.grid.nash button{color:#fff;flex-direction:column;gap:1px}
+.grid.nash button b{font-size:clamp(9px,2.4vw,15px)}
+.grid.nash button span{font-size:clamp(7px,1.9vw,11px);opacity:.85;font-weight:600}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--Fold)}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:30px}
+.acts{display:grid;gap:8px;margin-top:10px}
+.act{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:15px}
+.act .t{height:12px;border-radius:6px;background:#0e1f1a;overflow:hidden}
+.act .t i{display:block;height:100%}
+.act b{text-align:right;font-variant-numeric:tabular-nums}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--mut)}
+.kv b{color:var(--ink)}
+.scene{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;line-height:1.15}
+.cards{display:flex;gap:10px;justify-content:center;margin:18px 0 8px}
+.pc{width:min(26vw,118px);aspect-ratio:5/7;border-radius:12px;background:linear-gradient(160deg,#ffffff,#e6ece8);color:#14201c;box-shadow:0 8px 0 rgba(0,0,0,.25),0 1px 0 #fff inset;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1}
+.pc .r{font-size:min(13vw,60px)}.pc .s{font-size:min(10vw,46px)}
+.pc.red{color:#d22c2c}
+.table{background:radial-gradient(ellipse at 50% 30%,#1f6b4d,#124432 60%,#0d3326);border:6px solid #3b2a1d;border-radius:80px/60px;padding:16px 12px 14px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.seats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.seats span{background:rgba(0,0,0,.35);border-radius:999px;padding:3px 10px;color:#d8e6df}
+.seats span.me{background:var(--ink);color:#0c1a16}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
+.answers button{min-height:54px;border:0;border-radius:12px;font-weight:700;font-size:17px;color:#fff;background:var(--c)}
+.answers button:disabled{opacity:.45}
+.answers button.pick{outline:3px solid #fff;opacity:1}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;background:var(--bg2);border:1px solid var(--line)}
+.fb h3{font-size:24px}
+.btn{min-height:48px;border-radius:12px;border:0;padding:10px 18px;font-weight:700;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.stats div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.stats b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:30px;line-height:1.1}
+.stats span{font-size:13px;color:var(--mut)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.stk{display:grid;gap:6px;margin-top:10px}
+.stk>div{display:grid;grid-template-columns:3.4em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:15px}
+.stk>div.near{font-weight:700}
+.stk .bar{height:16px}
+.scale{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:6px}
+.scale i{flex:1}
+.scale+div{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+article{max-width:720px}
+article h2{font-size:34px;margin:6px 0 8px}
+article h3{font-size:24px;margin:22px 0 6px}
+article p,article li{color:#d4e1db}
+article ul{padding-left:20px}
+.warn{border-left:4px solid var(--acc);background:var(--bg2);padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0}
+#load{padding:40px 0;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.answers button,.grid button{transition:filter .15s}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#163029"/><path d="M6 42c8-6 14-6 20 0s12 6 20 0 10-5 12-3v19H6z" fill="#2f9d8c"/><path d="M6 50c8-6 14-6 20 0s12 6 20 0 10-5 12-3v11H6z" fill="#1f6b5e"/><path d="M32 8l11 14-11 14-11-14z" fill="#ff5a47"/></svg>
+<div><h1>RiverLab GTO</h1><small>Spin &amp; Gold 3-max · estudo pré-flop</small></div>
+</header>
+<main>
+<div id="load">Carregando ranges…</div>
+
+<section id="ranges" hidden>
+<div class="layout">
+<div>
+<div class="row">
+<div class="seg" id="r-fmt"></div>
+<div class="seg" id="r-tag"></div>
+</div>
+<label class="f">Stack efetivo (BB)</label>
+<div class="seg" id="r-stack"></div>
+<label class="f" for="r-sc">Situação</label>
+<select id="r-sc"></select>
+<div class="grid" id="r-grid" role="grid" aria-label="Matriz de 169 mãos"></div>
+</div>
+<div>
+<div class="panel">
+<div class="row" style="justify-content:space-between"><span id="r-title" class="scene"></span></div>
+<div style="margin-top:8px"><span id="r-tagb" class="tag"></span> <span id="r-tagt" class="note"></span></div>
+<div class="bar" id="r-tot" style="margin-top:12px"></div>
+<div class="legend" id="r-leg"></div>
+<p class="note" id="r-meta"></p>
+</div>
+<div class="panel" style="margin-top:12px" id="r-det"></div>
+</div>
+</div>
+</section>
+
+<section id="treino" hidden>
+<div class="layout">
+<div>
+<div class="table">
+<div class="seats" id="t-seats"></div>
+<div class="cards" id="t-cards"></div>
+<div class="scene" id="t-scene"></div>
+<div style="margin-top:6px"><span class="tag" id="t-tag"></span> <span class="note" id="t-sub"></span></div>
+</div>
+<div class="answers" id="t-ans"></div>
+<div id="t-fb"></div>
+<div class="stats"><div><b id="t-n">0</b><span>respondidas</span></div><div><b id="t-acc">–</b><span>precisão</span></div><div><b id="t-str">0</b><span>sequência</span></div></div>
+</div>
+<div class="panel">
+<h2 style="font-size:26px">Configurar treino</h2>
+<label class="f">Formato</label><div class="seg" id="t-fmt"></div>
+<label class="f">Modelo</label><div class="seg" id="t-tagsel"></div>
+<label class="f">Stacks</label><div class="seg" id="t-stacks"></div>
+<label class="f">Posição</label><div class="seg" id="t-pos"></div>
+<label class="chk"><input type="checkbox" id="t-front"> Foco em mãos de fronteira (mistas ou quase indiferentes)</label>
+<label class="chk"><input type="checkbox" id="t-first"> Só decisões de primeira ação (open / shove)</label>
+<p class="note">Pontuação: a frequência da ação escolhida dividida pela frequência da melhor ação. Ação usada ≥ 90% vale 100%; numa mão mista 50/50, as duas ações valem 100%.</p>
+<button class="btn ghost" id="t-reset" style="margin-top:8px">Zerar estatísticas</button>
+</div>
+</div>
+</section>
+
+<section id="pushfold" hidden>
+<div class="layout">
+<div>
+<label class="f" for="p-sc">Situação (Modelo A, push/fold puro)</label>
+<select id="p-sc"></select>
+<p class="note">Cada célula mostra o maior stack modelado até o qual a mão faz <b id="p-verb">shove</b> em ≥ 50%, contando de 3 BB para cima sem interrupção. “20+” = em todos os stacks modelados.</p>
+<div class="grid nash" id="p-grid"></div>
+<div class="scale" id="p-scale"></div><div><span>nunca</span><span>3</span><span>5</span><span>8</span><span>10</span><span>15</span><span>20+</span></div>
+</div>
+<div class="panel" id="p-det"></div>
+</div>
+</section>
+
+<section id="sobre" hidden>
+<article>
+<h2>De onde vêm os números</h2>
+<div class="warn"><b>Não é um solver comercial e não é “GTO certificado”.</b> Todas as frequências vêm do modelo próprio RiverLab (código reproduzível entregue com a apostila). Cada tela mostra a origem do número.</div>
+<h3>Rótulos de origem</h3>
+<ul>
+<li><span class="tag MA">M-A</span> Modelo A: Nash push/fold em chip EV, calculado por fictitious play sobre as 169 classes. Validado contra Nash HU publicado a 10 BB (58,3% shove / 37,4% call, referência ≈ 57,7% / 37,3%).</li>
+<li><span class="tag MB">M-B</span> Modelo B: push/fold + open raise 2 BB + limp, com pós-flop por realização paramétrica (ρ = 0,10). Depende de hipóteses e está <b>pendente de validação</b> em solver.</li>
+<li><span class="tag D">D</span> Estimativa didática derivada por regra explícita a partir do Modelo B (a regra aparece na tela). Não é cálculo de equilíbrio.</li>
+</ul>
+<h3>Hipóteses do modelo</h3>
+<ul>
+<li>Blinds 0,5/1 BB, sem ante; stacks iguais e efetivos de 3, 5, 8, 10, 15 e 20 BB.</li>
+<li>Prêmio winner-take-all, então $EV é proporcional a chip EV. ICM só pesa nos multiplicadores x10+.</li>
+<li>Equidades por Monte Carlo (60.000 amostras por par de classes; 20.000 no 3-way). Remoção de cartas par a par.</li>
+<li>Exploitabilidade de cada solução no máximo 0,0083 BB/mão por jogador (valor exato em cada tela).</li>
+<li>ΔEV: diferença em BB entre a melhor ação agressiva e fold/check. |ΔEV| &lt; 0,10 BB indica mão quase indiferente.</li>
+<li>Em nós com alcance &lt; 100% (por exemplo, resposta a reshove), mãos que não chegam ao nó mostram a resposta ótima hipotética.</li>
+</ul>
+<h3>Cores das ações</h3>
+<div class="legend" id="s-leg"></div>
+<h3>Instalar no celular</h3>
+<p>Hospedado num endereço próprio (por exemplo GitHub Pages), o app instala como PWA e funciona offline: no Android, menu do Chrome › “Instalar app”; no iPhone, Safari › Compartilhar › “Adicionar à Tela de Início”. Dentro do Claude ele roda normalmente, mas sem modo offline.</p>
+<p class="note" id="s-src"></p>
+</article>
+</section>
+</main>
+
+<nav>
+<a href="#ranges" data-v="ranges"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Ranges</a>
+<a href="#treino" data-v="treino"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Treino</a>
+<a href="#pushfold" data-v="pushfold"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Push/Fold</a>
+<a href="#sobre" data-v="sobre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Sobre</a>
+</nav>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STACKS = [3,5,8,10,15,20];
+const TAGS = ['M-A','M-B','D'];
+const TAGTXT = {'M-A':'Nash push/fold calculado (chip EV)','M-B':'Com raise/limp; pendente de validação','D':'Estimativa didática por regra'};
+const ORDER = ['Shove','Reshove','Raise 2,5BB','Open raise 2BB','3-bet pequeno','Iso-raise 3BB','Call','Limp','Check','Fold'];
+const SHORT = {'Open raise 2BB':'Raise 2BB','3-bet pequeno':'3-bet','Iso-raise 3BB':'Iso 3BB'};
+const CV = {'Shove':'Shove','Reshove':'Reshove','Raise 2,5BB':'Raise','Open raise 2BB':'Raise','3-bet pequeno':'Three','Iso-raise 3BB':'Iso','Call':'Call','Limp':'Limp','Check':'Check','Fold':'Fold'};
+const col = a => `var(--${CV[a]})`;
+const sh = a => SHORT[a] || a;
+const RANKS = 'AKQJT98765432';
+const pct = x => (x*100).toFixed(x > 0 && x < .1 ? 1 : 0).replace('.', ',') + '%';
+const num = (x, d) => x.toFixed(d).replace('.', ',');
+
+let D, H, COMB, S = {};
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem('rlgto.v1')) || {}; } catch(e){ return {}; } },
+  set(){ try { localStorage.setItem('rlgto.v1', JSON.stringify(S)); } catch(e){} }
+};
+
+function prep(d){
+  D = d.sc; H = d.hands;
+  COMB = H.map(h => h.length === 2 ? 6 : h[2] === 's' ? 4 : 12);
+  D.forEach((s, i) => {
+    s.id = i; const k = s.acts.length;
+    s.p = H.map((_, h) => s.acts.map((_, a) => s.f[h*k + a] / 1000));
+    s.tot = s.acts.map((_, a) => s.p.reduce((t, p, h) => t + p[a]*COMB[h], 0) / 1326);
+    s.ord = s.acts.map((a, i) => i).sort((x, y) => ORDER.indexOf(s.acts[x]) - ORDER.indexOf(s.acts[y]));
+    s.short = s.title.replace(/^(HU )?[A-Z/]+ — /, '');
+  });
+}
+const grad = (s, h) => {
+  let x = 0; const st = [];
+  for (const a of s.ord) { const v = s.p[h][a]*100; if (v <= 0) continue; st.push(`${col(s.acts[a])} ${x}% ${x+v}%`); x += v; }
+  return st.length ? `linear-gradient(90deg,${st.join(',')})` : col('Fold');
+};
+const segs = (el, items, cur, on, dis) => {
+  el.innerHTML = items.map(([v, t]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${String(cur).split(',').includes(String(v))}" ${dis && dis(v) ? 'disabled' : ''}>${esc(t)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) on(b.dataset.v); };
+};
+const tagEl = (el, t) => { el.className = 'tag ' + t.replace('-', ''); el.textContent = t; };
+const barHTML = s => s.ord.map(a => `<i style="width:${s.tot[a]*100}%;background:${col(s.acts[a])}"></i>`).join('');
+
+/* ---------- Ranges ---------- */
+const R = () => S.r;
+function rList(){ return D.filter(s => s.fmt === R().fmt && s.S === R().S && s.tag === R().tag); }
+function rFix(){
+  const r = R();
+  if (!D.some(s => s.fmt === r.fmt && s.S === r.S && s.tag === r.tag)) {
+    r.tag = D.some(s => s.fmt === r.fmt && s.S === r.S && s.tag === 'M-B') ? 'M-B' : 'M-A';
+  }
+  const L = rList();
+  if (!L.some(s => s.title === r.title)) r.title = L[0].title;
+}
+function rCur(){ return rList().find(s => s.title === R().title); }
+function renderRanges(){
+  rFix(); const r = R(), s = rCur();
+  segs($('#r-fmt'), [['3-max','3-max'],['HU','Heads-up']], r.fmt, v => { r.fmt = v; renderRanges(); store.set(); });
+  segs($('#r-tag'), TAGS.map(t => [t,t]), r.tag, v => { r.tag = v; renderRanges(); store.set(); }, t => !D.some(x => x.fmt === r.fmt && x.S === r.S && x.tag === t));
+  segs($('#r-stack'), STACKS.map(x => [x, x + ' BB']), r.S, v => { r.S = +v; renderRanges(); store.set(); });
+  $('#r-sc').innerHTML = rList().map(x => `<option value="${esc(x.title)}" ${x === s ? 'selected' : ''}>${esc(x.pos)} · ${esc(x.short)}</option>`).join('');
+  $('#r-sc').onchange = e => { r.title = e.target.value; renderRanges(); store.set(); };
+  $('#r-grid').innerHTML = H.map((h, i) => `<button type="button" data-h="${i}" class="${i === r.h ? 'sel' : ''}" style="background:${grad(s, i)}" aria-label="${h}">${h}</button>`).join('');
+  $('#r-grid').onclick = e => { const b = e.target.closest('button'); if (!b) return; r.h = +b.dataset.h; store.set(); renderRanges(); };
+  $('#r-title').textContent = `${s.fmt} · ${s.S} BB · ${s.title}`;
+  tagEl($('#r-tagb'), s.tag); $('#r-tagt').textContent = TAGTXT[s.tag];
+  $('#r-tot').innerHTML = barHTML(s);
+  $('#r-leg').innerHTML = s.ord.map(a => `<span style="--c:${col(s.acts[a])}">${esc(sh(s.acts[a]))} ${pct(s.tot[a])}</span>`).join('');
+  const m = [];
+  if (s.reach != null && s.reach < 100) m.push(`Alcance do nó: ${num(s.reach, 1)}% das mãos chegam aqui; as demais mostram a resposta ótima hipotética.`);
+  if (s.expl) m.push(`Exploitabilidade (BB/mão por jogador): ${s.expl.replace(/\./g, ',')}.`);
+  if (s.rule) m.push('Regra: ' + s.rule);
+  $('#r-meta').textContent = m.join(' ');
+  renderDetail($('#r-det'), s, r.h);
+}
+function renderDetail(el, s, h){
+  if (h == null) { el.innerHTML = '<h2 style="font-size:24px">Toque numa mão</h2><p class="note">A matriz mostra cada mão com barras proporcionais às frequências de cada ação. Toque numa célula para ver os números.</p>'; return; }
+  const p = s.p[h], d = s.d && s.d[h];
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${H[h]}</h2><span class="note">${COMB[h]} combos</span></div>
+  <div class="acts">${s.ord.map(a => `<div class="act"><span>${esc(sh(s.acts[a]))}</span><div class="t"><i style="width:${p[a]*100}%;background:${col(s.acts[a])}"></i></div><b>${pct(p[a])}</b></div>`).join('')}</div>
+  <div class="kv">${d != null ? `<span>ΔEV melhor ação vs fold/check: <b>${d > 0 ? '+' : ''}${num(d, 2)} BB</b></span>${Math.abs(d) < .1 ? '<span><b>Quase indiferente</b> (|ΔEV| &lt; 0,10)</span>' : ''}` : '<span>ΔEV não disponível para estimativas didáticas.</span>'}</div>`;
+}
+
+/* ---------- Treino ---------- */
+const T = () => S.t;
+function pool(){
+  const t = T();
+  return D.filter(s => s.fmt === t.fmt && t.tags.includes(s.tag) && t.stacks.includes(s.S) && (t.pos === 'all' || s.pos.startsWith(t.pos))
+    && (s.reach == null || s.reach >= 20) && (!t.first || /primeiro|first|foldou|limp de|raise 2,5/i.test(s.title)));
+}
+function frontier(s, h){ const mx = Math.max(...s.p[h]); return mx < .9 || (s.d && s.d[h] != null && Math.abs(s.d[h]) < .3); }
+function deal(){
+  const P = pool(); if (!P.length) return null;
+  const s = P[Math.floor(Math.random()*P.length)];
+  const w = H.map((_, h) => COMB[h] * (T().front ? (frontier(s, h) ? 6 : .3) : 1));
+  let x = Math.random()*w.reduce((a, b) => a + b, 0), h = 0;
+  while ((x -= w[h]) > 0) h++;
+  const su = ['♠','♥','♦','♣'].sort(() => Math.random() - .5);
+  const n = H[h], c = [[n[0], su[0]], [n[1], n.length === 2 || n[2] === 'o' ? su[1] : su[0]]];
+  return { id: s.id, h, c, ans: null };
+}
+function renderTreino(){
+  const t = T();
+  segs($('#t-fmt'), [['3-max','3-max'],['HU','Heads-up']], t.fmt, v => { t.fmt = v; t.pos = 'all'; t.q = null; renderTreino(); store.set(); });
+  segs($('#t-tagsel'), TAGS.map(x => [x,x]), t.tags.join(','), v => { t.tags = t.tags.includes(v) ? (t.tags.length > 1 ? t.tags.filter(x => x !== v) : t.tags) : [...t.tags, v]; t.q = null; renderTreino(); store.set(); });
+  segs($('#t-stacks'), STACKS.map(x => [x, x + ' BB']), t.stacks.join(','), v => { v = +v; t.stacks = t.stacks.includes(v) ? (t.stacks.length > 1 ? t.stacks.filter(x => x !== v) : t.stacks) : [...t.stacks, v].sort((a, b) => a - b); t.q = null; renderTreino(); store.set(); });
+  const pos = t.fmt === 'HU' ? [['all','Todas'],['SB','SB/BTN'],['BB','BB']] : [['all','Todas'],['BTN','BTN'],['SB','SB'],['BB','BB']];
+  segs($('#t-pos'), pos, t.pos, v => { t.pos = v; t.q = null; renderTreino(); store.set(); });
+  $('#t-front').checked = t.front; $('#t-first').checked = t.first;
+  if (!t.q || !D[t.q.id] || !pool().includes(D[t.q.id])) t.q = deal();
+  const q = t.q;
+  if (!q) { $('#t-scene').textContent = 'Nenhuma situação com esses filtros. Ajuste modelo, stack ou posição.'; $('#t-cards').innerHTML = ''; $('#t-ans').innerHTML = ''; $('#t-fb').innerHTML = ''; $('#t-seats').innerHTML = ''; return; }
+  const s = D[q.id];
+  const seats = s.fmt === 'HU' ? ['SB/BTN','BB'] : ['BTN','SB','BB'];
+  $('#t-seats').innerHTML = seats.map(x => `<span class="${x === s.pos ? 'me' : ''}">${x}${x === s.pos ? ' (você)' : ''}</span>`).join('');
+  $('#t-cards').innerHTML = q.c.map(([r, u]) => `<div class="pc ${u === '♥' || u === '♦' ? 'red' : ''}"><span class="r">${r === 'T' ? '10' : r}</span><span class="s">${u}</span></div>`).join('');
+  $('#t-scene').textContent = `${s.S} BB · ${s.title}`;
+  tagEl($('#t-tag'), s.tag); $('#t-sub').textContent = `${s.fmt} · ${H[q.h]}`;
+  $('#t-ans').innerHTML = s.ord.map(a => `<button type="button" data-a="${a}" style="--c:${col(s.acts[a])}" ${q.ans != null ? 'disabled' : ''} class="${q.ans === a ? 'pick' : ''}">${esc(sh(s.acts[a]))}</button>`).join('');
+  $('#t-ans').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) answer(+b.dataset.a); };
+  const st = t.st;
+  $('#t-n').textContent = st.n; $('#t-acc').textContent = st.n ? Math.round(st.sum / st.n * 100) + '%' : '–'; $('#t-str').textContent = st.str;
+  if (q.ans == null) { $('#t-fb').innerHTML = ''; return; }
+  const p = s.p[q.h], mx = Math.max(...p), sc = q.sc, d = s.d && s.d[q.h];
+  const best = s.ord.filter(a => p[a] >= mx - 1e-9).map(a => sh(s.acts[a])).join(' / ');
+  const head = sc >= .9 ? ['Correto', 'var(--ok)'] : sc >= .35 ? ['Aceitável (mão mista)', 'var(--mid)'] : ['Erro', 'var(--acc)'];
+  $('#t-fb').innerHTML = `<div class="fb"><h3 style="color:${head[1]}">${head[0]} · ${Math.round(sc*100)} pts</h3>
+  <p class="note" style="color:var(--ink)">Ação mais frequente: <b>${esc(best)}</b>${d != null ? ` · ΔEV vs fold/check ${d > 0 ? '+' : ''}${num(d, 2)} BB` : ''}</p>
+  <div class="acts">${s.ord.map(a => `<div class="act"><span>${esc(sh(s.acts[a]))}</span><div class="t"><i style="width:${p[a]*100}%;background:${col(s.acts[a])}"></i></div><b>${pct(p[a])}</b></div>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="t-next" type="button">Próxima mão</button><button class="btn ghost" id="t-see" type="button">Ver na matriz</button></div></div>`;
+  $('#t-next').onclick = () => { t.q = deal(); renderTreino(); store.set(); $('#t-cards').scrollIntoView({ block: 'nearest' }); };
+  $('#t-see').onclick = () => { Object.assign(S.r, { fmt: s.fmt, S: s.S, tag: s.tag, title: s.title, h: q.h }); store.set(); location.hash = 'ranges'; };
+}
+function answer(a){
+  const t = T(), q = t.q, s = D[q.id], p = s.p[q.h], mx = Math.max(...p);
+  q.ans = a; q.sc = p[a] >= .9 ? 1 : Math.min(1, p[a] / mx);
+  t.st.n++; t.st.sum += q.sc; t.st.str = q.sc >= .9 ? t.st.str + 1 : 0;
+  store.set(); renderTreino();
+}
+
+/* ---------- Push/Fold ---------- */
+const PF = () => D.filter(s => s.tag === 'M-A' && s.S === 3);
+function pfLimit(base, h){
+  const ai = base.acts.findIndex(a => a !== 'Fold');
+  let lim = 0;
+  for (const x of STACKS) {
+    const s = D.find(z => z.tag === 'M-A' && z.fmt === base.fmt && z.title === base.title && z.S === x);
+    if (s.p[h][ai] >= .5) lim = x; else break;
+  }
+  return lim;
+}
+const SCALE = ['#3a5068','#7a2a3a','#a3303a','#c93b3a','#e2563a','#f0873a','#f3b54a'];
+const lcol = l => SCALE[l ? STACKS.indexOf(l) + 1 : 0];
+function renderPF(){
+  const p = S.p, L = PF();
+  if (!L[p.i]) p.i = 0;
+  const base = L[p.i], verb = base.acts.find(a => a !== 'Fold');
+  $('#p-sc').innerHTML = L.map((s, i) => `<option value="${i}" ${i === p.i ? 'selected' : ''}>${s.fmt} · ${esc(s.pos)} · ${esc(s.short)}</option>`).join('');
+  $('#p-sc').onchange = e => { p.i = +e.target.value; store.set(); renderPF(); };
+  $('#p-verb').textContent = verb.toLowerCase();
+  $('#p-grid').innerHTML = H.map((h, i) => { const l = pfLimit(base, i); return `<button type="button" data-h="${i}" class="${i === p.h ? 'sel' : ''}" style="background:${lcol(l)}"><b>${h}</b><span>${l === 20 ? '20+' : l || '–'}</span></button>`; }).join('');
+  $('#p-grid').onclick = e => { const b = e.target.closest('button'); if (!b) return; p.h = +b.dataset.h; store.set(); renderPF(); };
+  $('#p-scale').innerHTML = SCALE.map(c => `<i style="background:${c}"></i>`).join('');
+  const el = $('#p-det');
+  if (p.h == null) { el.innerHTML = '<h2 style="font-size:24px">Toque numa mão</h2><p class="note">Veja a frequência da mão em cada stack modelado. Fonte: <span class="tag MA">M-A</span> Nash push/fold em chip EV.</p>'; return; }
+  const ai = base.acts.indexOf(verb);
+  const rows = STACKS.map(x => { const s = D.find(z => z.tag === 'M-A' && z.fmt === base.fmt && z.title === base.title && z.S === x); return [x, s.p[p.h][ai], s.d && s.d[p.h]]; });
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${H[p.h]}</h2><span class="tag MA">M-A</span></div>
+  <p class="note">${esc(base.fmt)} · ${esc(base.title)} · frequência de ${esc(verb.toLowerCase())} por stack</p>
+  <div class="stk">${rows.map(([x, v, d]) => `<div><span>${x} BB</span><div class="bar"><i style="width:${v*100}%;background:${col(verb)}"></i></div><b style="text-align:right">${pct(v)}</b></div>`).join('')}</div>
+  <p class="note">ΔEV de ${esc(verb.toLowerCase())} vs fold (BB): ${rows.map(([x, v, d]) => `${x} BB ${d == null ? '–' : (d > 0 ? '+' : '') + num(d, 2)}`).join(' · ')}</p>
+  <p class="note">Entre stacks modelados (ex.: 12 BB) o modelo não foi rodado: use o stack vizinho como referência, não como valor calculado.</p>`;
+}
+
+/* ---------- Sobre ---------- */
+function renderSobre(src){
+  $('#s-leg').innerHTML = ORDER.map(a => `<span style="--c:${col(a)}">${esc(sh(a))}</span>`).join('');
+  $('#s-src').textContent = 'Fonte dos dados: ' + src + '. 160 cenários × 169 mãos.';
+}
+
+/* ---------- Rotas ---------- */
+const VIEWS = ['ranges','treino','pushfold','sobre'];
+function route(){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'ranges';
+  VIEWS.forEach(x => { $('#' + x).hidden = x !== v; });
+  document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  ({ ranges: renderRanges, treino: renderTreino, pushfold: renderPF, sobre: () => {} })[v]();
+  window.scrollTo(0, 0);
+}
+
+function start(d){
+  prep(d);
+  const s0 = store.get();
+  S = {
+    r: Object.assign({ fmt: '3-max', S: 10, tag: 'M-A', title: 'BTN — primeiro a agir (open)', h: 13 }, s0.r),
+    t: Object.assign({ fmt: '3-max', tags: ['M-A'], stacks: [5, 8, 10, 15], pos: 'all', front: false, first: false, q: null, st: { n: 0, sum: 0, str: 0 } }, s0.t),
+    p: Object.assign({ i: 0, h: 24 }, s0.p)
+  };
+  $('#t-front').onchange = e => { T().front = e.target.checked; T().q = null; store.set(); renderTreino(); };
+  $('#t-first').onchange = e => { T().first = e.target.checked; T().q = null; store.set(); renderTreino(); };
+  $('#t-reset').onclick = () => { T().st = { n: 0, sum: 0, str: 0 }; store.set(); renderTreino(); };
+  renderSobre(d.source);
+  $('#load').remove();
+  addEventListener('hashchange', route);
+  route();
+}
+
+fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
+  .catch(e => { $('#load').textContent = 'Não foi possível carregar os dados (' + e.message + '). Recarregue a página.'; });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+}
+</script>
+</body>
+</html>
